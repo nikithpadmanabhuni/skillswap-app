@@ -1,0 +1,63 @@
+{
+  "project_info": {
+    "project_number": "1024386189",
+    "project_id": "skillswap-campus-e41d7",
+    "storage_bucket": "skillswap-campus-e41d7.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1024386189:android:1212e1b30180c2b1f96ec4",
+        "android_client_info": {
+          "package_name": "com.nikithpadmanabhuni.skillswap"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1024386189-4d1nqf5iqdoe0okh72s6h3g9l8bccmjg.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.nikithpadmanabhuni.skillswap",
+            "certificate_hash": "0eeb855d05f84865b59b546303a1f8f3b9633c6e"
+          }
+        },
+        {
+          "client_id": "1024386189-fs9igbg7i2v5m6ocq4eldvq5hb5lerb8.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.nikithpadmanabhuni.skillswap",
+            "certificate_hash": "ef2b471e824e7ae6b46bec4361828e829b98dbc3"
+          }
+        },
+        {
+          "client_id": "1024386189-n3on6afr9uu83f27sqssdljuj9367sb1.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.nikithpadmanabhuni.skillswap",
+            "certificate_hash": "849843d4dc4a5ac7b8a43c5d00eaf0d049a75059"
+          }
+        },
+        {
+          "client_id": "1024386189-pruoo5n71bpomiu51mpi5isk7nv1id73.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDMuMA-sHzhtRuawmqpHA7C-WwB-Pn0gFE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1024386189-pruoo5n71bpomiu51mpi5isk7nv1id73.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

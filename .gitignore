@@ -1,0 +1,15 @@
+# Signing — NEVER commit
+keystore/
+*.jks
+keystore.properties
+# Reviewer credentials — NEVER commit
+store-packs/shared/reviewer-access.md
+# Build outputs
+app/build/
+app/.dart_tool/
+app/.flutter-plugins*
+app/.packages
+*.apk
+*.aab
+# Toolchains / misc
+android-config/
