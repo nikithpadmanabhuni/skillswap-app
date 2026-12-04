@@ -223,7 +223,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           const SizedBox(height: 32),
           const Center(
             child: Text(
-              '$kAppName · $kDeveloperName\n$kCreditLine',
+              '$kAppName\n$kCreditLine',
               textAlign: TextAlign.center,
               style: TextStyle(color: AppColors.hint, fontSize: 13, height: 1.5),
             ),
@@ -252,7 +252,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         Text(
           'SkillSwap Campus is a peer-to-peer skill exchange for students. '
           'Teach what you know, learn what you don\'t — every session is free, and reviews build your reputation.\n\n'
-          'Developed by $kDeveloperName.\n$kCreditLine',
+          '$kCreditLine',
         ),
       ],
     );
