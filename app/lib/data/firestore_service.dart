@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../core/constants.dart';
@@ -419,16 +422,40 @@ class FirestoreService {
   Stream<List<MessageDoc>> watchThread(String sessionId) => _col('messages')
       .where('sessionId', isEqualTo: sessionId)
       .snapshots()
-      .map((s) {
+      .asyncMap((s) async {
         final list = s.docs.map((d) => MessageDoc.fromMap(d.id, d.data())).toList()
           ..sort((a, b) {
             final c = a.timestamp.compareTo(b.timestamp);
             return c != 0 ? c : a.id.compareTo(b.id);
           });
-        return list;
+        // Assemble participants-only chunked files into data URLs.
+        return Future.wait(list.map((m) async {
+          final fileId = m.attachmentFileId;
+          if (fileId == null) return m;
+          try {
+            final snap = await _col('chatFiles/$fileId/chunks')
+                .orderBy('index')
+                .get();
+            final b64 = snap.docs.map((d) => d.data()['data'] as String).join();
+            return m.withDownloadUrl(
+                'data:application/octet-stream;base64,$b64');
+          } catch (_) {
+            return m;
+          }
+        }));
       });
 
-  Future<void> sendMessage(SessionDoc session, UserDoc sender, String text) async {
+  Future<void> sendMessage(SessionDoc session, UserDoc sender, String text) =>
+      _postMessage(session, sender, 'text', text);
+
+  Future<void> _postMessage(
+    SessionDoc session,
+    UserDoc sender,
+    String kind,
+    String text, {
+    Map<String, dynamic>? attachment,
+    String? lastMessageText,
+  }) async {
     final batch = _db.batch();
     final at = nowIso();
     batch.set(_col('messages').doc(), {
@@ -438,16 +465,108 @@ class FirestoreService {
       'text': text,
       'timestamp': at,
       'isSystemEvent': false,
+      'kind': kind,
+      if (attachment != null) 'attachment': attachment,
       'participantIds': session.participantIds,
     });
     batch.update(_doc('sessions/${session.id}'), {
-      'lastMessageText': text,
+      'lastMessageText': lastMessageText ?? text,
       'lastMessageAt': at,
       'lastMessageSenderId': sender.id,
       'lastMessageSenderName': sender.name,
       'lastMessageIsSystem': false,
     });
     await batch.commit();
+  }
+
+  /// Share an https link. Throws a user-readable [StateError] when invalid.
+  Future<void> sendLinkMessage(SessionDoc session, UserDoc sender, String raw) async {
+    final uri = Uri.tryParse(raw.trim());
+    if (uri == null || uri.scheme != 'https' || !uri.host.contains('.') || uri.userInfo.isNotEmpty) {
+      throw StateError('Only valid https links can be shared.');
+    }
+    await _postMessage(session, sender, 'link', uri.toString(),
+        attachment: {'url': uri.toString()}, lastMessageText: '🔗 Link');
+  }
+
+  Future<void> sendLocationMessage(
+      SessionDoc session, UserDoc sender, double lat, double lng) async {
+    final label = '${lat.toStringAsFixed(5)}, ${lng.toStringAsFixed(5)}';
+    await _postMessage(session, sender, 'location', label,
+        attachment: {'lat': lat, 'lng': lng, 'label': label},
+        lastMessageText: '📍 Location');
+  }
+
+  static const _allowedTypes = <String, String>{
+    'png': 'image/png',
+    'jpg': 'image/jpeg',
+    'jpeg': 'image/jpeg',
+    'webp': 'image/webp',
+    'gif': 'image/gif',
+    'pdf': 'application/pdf',
+    'txt': 'text/plain',
+    'doc': 'application/msword',
+    'docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'xls': 'application/vnd.ms-excel',
+    'xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    'ppt': 'application/vnd.ms-powerpoint',
+    'pptx': 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  };
+
+  /// Upload a photo/document (max 10 MB, allowlisted types) to
+  /// participants-only storage, then post it to the thread.
+  Future<void> sendFileMessage(
+    SessionDoc session,
+    UserDoc sender, {
+    required String name,
+    required Uint8List bytes,
+  }) async {
+    final ext = name.contains('.') ? name.split('.').last.toLowerCase() : '';
+    final contentType = _allowedTypes[ext];
+    if (contentType == null) {
+      throw StateError('Only photos, PDF, Word, Excel, PowerPoint and text files can be shared.');
+    }
+    if (bytes.isEmpty) throw StateError('That file is empty.');
+    if (bytes.length > 10 * 1024 * 1024) {
+      throw StateError('File is too big. Maximum size is 10 MB.');
+    }
+    // Chunked into Firestore (chatFiles): Firebase Storage needs a paid
+    // plan for new buckets; rules keep chunks participants-only.
+    const chunkBytes = 450 * 1024;
+    final chunkCount = (bytes.length + chunkBytes - 1) ~/ chunkBytes;
+    final fileRef = _col('chatFiles').doc();
+    await fileRef.set({
+      'sessionId': session.id,
+      'uploaderId': sender.id,
+      'participantIds': session.participantIds,
+      'name': name.length > 120 ? name.substring(0, 120) : name,
+      'size': bytes.length,
+      'contentType': contentType,
+      'chunkCount': chunkCount,
+      'createdAt': nowIso(),
+    });
+    for (var i = 0; i < chunkCount; i++) {
+      final start = i * chunkBytes;
+      final end = start + chunkBytes > bytes.length ? bytes.length : start + chunkBytes;
+      await fileRef.collection('chunks').doc('$i').set({
+        'index': i,
+        'data': base64Encode(bytes.sublist(start, end)),
+      });
+    }
+    final image = contentType.startsWith('image/');
+    await _postMessage(
+      session,
+      sender,
+      image ? 'image' : 'file',
+      '',
+      attachment: {
+        'fileId': fileRef.id,
+        'name': name.length > 120 ? name.substring(0, 120) : name,
+        'size': bytes.length,
+        'contentType': contentType,
+      },
+      lastMessageText: image ? '📷 Photo' : '📎 $name',
+    );
   }
 
   // ------------------------------------------------------------- notifications

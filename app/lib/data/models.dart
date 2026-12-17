@@ -447,6 +447,16 @@ class MessageDoc {
     this.timestamp = '',
     this.isSystemEvent = false,
     this.participantIds = const [],
+    this.kind = 'text',
+    this.attachmentStoragePath,
+    this.attachmentFileId,
+    this.attachmentDownloadUrl,
+    this.attachmentName,
+    this.attachmentSize,
+    this.attachmentUrl,
+    this.attachmentLat,
+    this.attachmentLng,
+    this.attachmentLabel,
   });
 
   final String id;
@@ -458,16 +468,63 @@ class MessageDoc {
   final bool isSystemEvent;
   final List<String> participantIds;
 
-  factory MessageDoc.fromMap(String id, Map<String, dynamic> m) => MessageDoc(
+  /// text | image | file | link | location
+  final String kind;
+  final String? attachmentStoragePath;
+  final String? attachmentFileId;
+
+  /// Resolved at read time (participants-only storage); never stored.
+  final String? attachmentDownloadUrl;
+  final String? attachmentName;
+  final int? attachmentSize;
+  final String? attachmentUrl;
+  final double? attachmentLat;
+  final double? attachmentLng;
+  final String? attachmentLabel;
+
+  MessageDoc withDownloadUrl(String url) => MessageDoc(
         id: id,
-        sessionId: (m['sessionId'] ?? '') as String,
-        senderId: (m['senderId'] ?? '') as String,
-        senderName: (m['senderName'] ?? '') as String,
-        text: (m['text'] ?? '') as String,
-        timestamp: (m['timestamp'] ?? '') as String,
-        isSystemEvent: (m['isSystemEvent'] ?? false) as bool,
-        participantIds: _strings(m['participantIds']),
+        sessionId: sessionId,
+        senderId: senderId,
+        senderName: senderName,
+        text: text,
+        timestamp: timestamp,
+        isSystemEvent: isSystemEvent,
+        participantIds: participantIds,
+        kind: kind,
+        attachmentStoragePath: attachmentStoragePath,
+        attachmentFileId: attachmentFileId,
+        attachmentDownloadUrl: url,
+        attachmentName: attachmentName,
+        attachmentSize: attachmentSize,
+        attachmentUrl: attachmentUrl,
+        attachmentLat: attachmentLat,
+        attachmentLng: attachmentLng,
+        attachmentLabel: attachmentLabel,
       );
+
+  factory MessageDoc.fromMap(String id, Map<String, dynamic> m) {
+    final att = (m['attachment'] as Map?)?.cast<String, dynamic>() ?? const {};
+    return MessageDoc(
+      id: id,
+      sessionId: (m['sessionId'] ?? '') as String,
+      senderId: (m['senderId'] ?? '') as String,
+      senderName: (m['senderName'] ?? '') as String,
+      text: (m['text'] ?? '') as String,
+      timestamp: (m['timestamp'] ?? '') as String,
+      isSystemEvent: (m['isSystemEvent'] ?? false) as bool,
+      participantIds: _strings(m['participantIds']),
+      kind: (m['kind'] ?? 'text') as String,
+      attachmentStoragePath: att['storagePath'] as String?,
+      attachmentFileId: att['fileId'] as String?,
+      attachmentName: att['name'] as String?,
+      attachmentSize: (att['size'] as num?)?.toInt(),
+      attachmentUrl: att['url'] as String?,
+      attachmentLat: (att['lat'] as num?)?.toDouble(),
+      attachmentLng: (att['lng'] as num?)?.toDouble(),
+      attachmentLabel: att['label'] as String?,
+    );
+  }
 }
 
 class Review {
