@@ -96,17 +96,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   }
 
   Future<void> _pickAndSend(SessionDoc session, UserDoc me, {required bool images}) async {
-    final result = await FilePicker.platform.pickFiles(
+    final file = await FilePicker.pickFile(
       type: images ? FileType.image : FileType.custom,
       allowedExtensions: images ? null : ['pdf', 'txt', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx'],
-      withData: true,
     );
-    final file = result?.files.single;
-    if (file == null || file.bytes == null || _sending) return;
+    if (file == null || _sending) return;
     setState(() => _sending = true);
     try {
+      final bytes = await file.readAsBytes();
       await ref.read(firestoreServiceProvider).sendFileMessage(session, me,
-          name: file.name, bytes: file.bytes!);
+          name: file.name, bytes: bytes);
     } on StateError catch (e) {
       if (mounted) showSnack(context, e.message);
     } catch (_) {
