@@ -28,6 +28,11 @@ class HomeShell extends ConsumerWidget {
             label: 'Explore',
           ),
           const NavigationDestination(
+            icon: Icon(Icons.school_outlined),
+            selectedIcon: Icon(Icons.school_rounded),
+            label: 'Studio',
+          ),
+          const NavigationDestination(
             icon: Icon(Icons.swap_horiz_outlined),
             selectedIcon: Icon(Icons.swap_horiz_rounded),
             label: 'Sessions',

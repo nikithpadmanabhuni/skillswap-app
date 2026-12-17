@@ -1,7 +1,7 @@
 name: skillswap_campus
 description: "SkillSwap Campus — peer-to-peer campus skill exchange. Teach what you know, learn what you don't. Every session is free."
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.1.0+2
 
 environment:
   sdk: ^3.5.0
@@ -20,6 +20,7 @@ dependencies:
   url_launcher: ^6.3.1
   file_picker: ^8.1.7
   geolocator: ^13.0.2
+  shared_preferences: ^2.3.3
 
 dev_dependencies:
   flutter_test:

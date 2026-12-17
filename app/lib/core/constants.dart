@@ -1,7 +1,7 @@
 /// Product constants — mirror of the web app's `data/constants.ts`.
 library;
 
-const String kCampus = 'Northgate University';
+const String kCampus = 'your campus';
 const String kSiteUrl = 'https://skillswap-campus-e41d7.web.app';
 const String kPrivacyUrl = '$kSiteUrl/privacy';
 const String kDownloadUrl = '$kSiteUrl/download';

@@ -20,6 +20,7 @@ import 'features/profile/settings_screen.dart';
 import 'features/sessions/review_screen.dart';
 import 'features/sessions/session_detail_screen.dart';
 import 'features/sessions/sessions_screen.dart';
+import 'features/studio/studio_screen.dart';
 import 'state/providers.dart';
 import 'widgets/common.dart';
 
@@ -42,13 +43,21 @@ final routerProvider = Provider<GoRouter>((ref) {
       final user = auth.valueOrNull;
       final isAuthRoute = loc == '/login' || loc == '/signup' || loc == '/reset-password';
 
-      if (auth.isLoading) return loc == '/splash' ? null : '/splash';
-      if (user == null) return isAuthRoute ? null : '/login';
+      // Study Studio works offline with no account, so guests can use it.
+      final isStudioRoute = loc.startsWith('/studio');
+      if (auth.isLoading) {
+        return (loc == '/splash' || isStudioRoute) ? null : '/splash';
+      }
+      if (user == null) return (isAuthRoute || isStudioRoute) ? null : '/login';
 
-      if (profile.isLoading) return loc == '/splash' ? null : '/splash';
+      if (profile.isLoading) {
+        return (loc == '/splash' || isStudioRoute) ? null : '/splash';
+      }
       final me = profile.valueOrNull;
-      if (me == null) return loc == '/splash' ? null : '/splash';
-      if (!me.onboarded) return loc == '/onboarding' ? null : '/onboarding';
+      if (me == null) return (loc == '/splash' || isStudioRoute) ? null : '/splash';
+      if (!me.onboarded) {
+        return (loc == '/onboarding' || isStudioRoute) ? null : '/onboarding';
+      }
       if (isAuthRoute || loc == '/splash' || loc == '/onboarding') return '/explore';
       return null;
     },
@@ -63,6 +72,9 @@ final routerProvider = Provider<GoRouter>((ref) {
         branches: [
           StatefulShellBranch(routes: [
             GoRoute(path: '/explore', builder: (_, __) => const ExploreScreen()),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(path: '/studio-home', builder: (_, __) => const StudioScreen()),
           ]),
           StatefulShellBranch(routes: [
             GoRoute(path: '/sessions', builder: (_, __) => const SessionsScreen()),
@@ -105,6 +117,31 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/messages/:sessionId',
         parentNavigatorKey: _rootKey,
         builder: (_, state) => ChatScreen(sessionId: state.pathParameters['sessionId']!),
+      ),
+      GoRoute(
+        path: '/studio',
+        parentNavigatorKey: _rootKey,
+        builder: (_, __) => const StudioScreen(),
+      ),
+      GoRoute(
+        path: '/studio/focus',
+        parentNavigatorKey: _rootKey,
+        builder: (_, __) => const FocusTimerScreen(),
+      ),
+      GoRoute(
+        path: '/studio/flashcards',
+        parentNavigatorKey: _rootKey,
+        builder: (_, __) => const FlashcardsScreen(),
+      ),
+      GoRoute(
+        path: '/studio/roadmaps',
+        parentNavigatorKey: _rootKey,
+        builder: (_, __) => const RoadmapsScreen(),
+      ),
+      GoRoute(
+        path: '/studio/goals',
+        parentNavigatorKey: _rootKey,
+        builder: (_, __) => const GoalsScreen(),
       ),
       GoRoute(
         path: '/leaderboard',

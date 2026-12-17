@@ -17,6 +17,8 @@ import 'package:skillswap_campus/features/messages/chat_screen.dart';
 import 'package:skillswap_campus/features/notifications/notifications_screen.dart';
 import 'package:skillswap_campus/features/profile/profile_screen.dart';
 import 'package:skillswap_campus/features/sessions/sessions_screen.dart';
+import 'package:skillswap_campus/features/studio/studio_screen.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:skillswap_campus/state/providers.dart';
 
 const _fontsDir = '/home/hatch/toolchains/flutter/bin/cache/artifacts/material_fonts';
@@ -58,7 +60,7 @@ PublicProfile _peer(String id, String name, String major, double rating, int rev
     PublicProfile(
       id: id,
       name: name,
-      campus: 'Northgate University',
+      campus: 'your campus',
       major: major,
       bio: bio,
       rating: rating,
@@ -192,6 +194,7 @@ Future<void> _shot(WidgetTester tester, Widget widget, String name) async {
 
 void main() {
   setUpAll(_loadFonts);
+  setUp(() => SharedPreferences.setMockInitialValues({'studio_focus_sessions': 12, 'studio_focus_minutes': 300,'studio_cards_known': 46, 'studio_goals_done': 18, 'studio_streak': 6}));
 
   testWidgets('01 login', (t) => _shot(t, const LoginScreen(), '01-login'));
   testWidgets('02 explore', (t) => _shot(t, const ExploreScreen(), '02-explore'));
@@ -201,4 +204,6 @@ void main() {
   testWidgets('06 leaderboard', (t) => _shot(t, const LeaderboardScreen(), '06-leaderboard'));
   testWidgets('07 notifications', (t) => _shot(t, const NotificationsScreen(), '07-notifications'));
   testWidgets('08 profile', (t) => _shot(t, const ProfileScreen(), '08-profile'));
+  testWidgets('09 study studio', (t) => _shot(t, const StudioScreen(), '09-study-studio'));
+  testWidgets('10 flashcards', (t) => _shot(t, const FlashcardsScreen(), '10-flashcards'));
 }

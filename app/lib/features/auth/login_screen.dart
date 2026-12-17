@@ -143,6 +143,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   icon: const Icon(Icons.g_mobiledata_rounded, size: 26),
                   label: const Text('Continue with Google'),
                 ),
+                const SizedBox(height: 14),
+                OutlinedButton.icon(
+                  onPressed: () => context.push('/studio'),
+                  icon: const Icon(Icons.school_rounded),
+                  label: const Text('Try Study Studio — no account needed'),
+                ),
                 const SizedBox(height: 24),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
