@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/theme.dart';
+import 'data/push_service.dart';
 import 'router.dart';
 
 /// Web options (public client config — same values as the web app) so the
@@ -20,6 +21,7 @@ const _webOptions = FirebaseOptions(
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: kIsWeb ? _webOptions : null);
+  await PushService.init();
   runApp(const ProviderScope(child: SkillSwapApp()));
 }
 

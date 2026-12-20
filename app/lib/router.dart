@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'features/assistant/assistant_screen.dart';
 import 'features/auth/login_screen.dart';
 import 'features/auth/onboarding_screen.dart';
 import 'features/auth/reset_password_screen.dart';
@@ -142,6 +143,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/studio/goals',
         parentNavigatorKey: _rootKey,
         builder: (_, __) => const GoalsScreen(),
+      ),
+      GoRoute(
+        path: '/assistant',
+        builder: (_, __) => const AssistantScreen(),
       ),
       GoRoute(
         path: '/leaderboard',

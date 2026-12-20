@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/auth_service.dart';
 import '../data/firestore_service.dart';
+import '../core/constants.dart';
 import '../data/models.dart';
 
 final firestoreServiceProvider = Provider<FirestoreService>((ref) => FirestoreService());
@@ -65,42 +66,72 @@ List<PublicProfile> topTeachers(List<PublicProfile> all) {
   return list;
 }
 
-/// Simple swap matches: peer offers a skill whose title/category matches
-/// something I want; mutual when I offer something they want.
-List<SwapMatch> computeMatches(UserDoc me, List<PublicProfile> peers) {
-  bool titlesMatch(Skill a, Skill b) {
-    final ta = a.title.trim().toLowerCase();
-    final tb = b.title.trim().toLowerCase();
-    if (ta.isEmpty || tb.isEmpty) return false;
-    return ta == tb || ta.contains(tb) || tb.contains(ta) || a.category == b.category;
-  }
+/// Swap matches — exact port of web `matches.ts` (aliases, scoring, order).
+const _skillAliases = <String, String>{
+  'ai': 'artificial intelligence',
+  'ml': 'machine learning',
+  'js': 'javascript',
+  'reactjs': 'react',
+  'react.js': 'react',
+  'nodejs': 'node',
+  'node.js': 'node',
+  'ts': 'typescript',
+  'py': 'python',
+  'cpp': 'c++',
+  'c plus plus': 'c++',
+  'csharp': 'c#',
+  'c sharp': 'c#',
+  'dsa': 'data structures',
+  'ui ux': 'ui/ux',
+  'uiux': 'ui/ux',
+};
 
+String normalizeSkillTitle(String title) {
+  final t = title.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
+  return _skillAliases[t] ?? t;
+}
+
+List<SwapMatch> computeMatches(UserDoc me, List<PublicProfile> peers) {
+  final myOffers = me.skillsOffered.map((s) => normalizeSkillTitle(s.title)).toList();
+  final myWants = me.skillsWanted.map((s) => normalizeSkillTitle(s.title)).toList();
   final matches = <SwapMatch>[];
   for (final peer in peers) {
-    Skill? offer;
-    for (final o in peer.skillsOffered) {
-      if (me.skillsWanted.any((w) => titlesMatch(o, w))) {
-        offer = o;
-        break;
+    Skill? theyOffer, theyWant;
+    for (final s in peer.skillsOffered) {
+      if (myWants.contains(normalizeSkillTitle(s.title))) { theyOffer = s; break; }
+    }
+    for (final s in peer.skillsWanted) {
+      if (myOffers.contains(normalizeSkillTitle(s.title))) { theyWant = s; break; }
+    }
+    final sameCampus = peer.campus == me.campus;
+    final first = peer.name.split(' ').first;
+    if (theyOffer != null && theyWant != null) {
+      matches.add(SwapMatch(peer: peer, matchedOfferSkill: theyOffer, matchedWantSkill: theyWant,
+        isMutual: true, matchPercentage: 95 + (peer.rating >= 4.8 ? 5 : 0), sameCampus: sameCampus,
+        reasoning: 'Direct swap: $first teaches you ${theyOffer.title} and wants to learn ${theyWant.title}, which you offer.${sameCampus ? ' Same campus.' : ''}'));
+    } else if (theyOffer != null) {
+      matches.add(SwapMatch(peer: peer, matchedOfferSkill: theyOffer, isMutual: false,
+        matchPercentage: (75 + 15 * (peer.rating / 5)).round(), sameCampus: sameCampus,
+        reasoning: 'Teaches ${theyOffer.title}, which is on your want list. Book a session to learn it.${sameCampus ? ' Same campus.' : ''}'));
+    } else if (theyWant != null) {
+      matches.add(SwapMatch(peer: peer, matchedOfferSkill: theyWant, isMutual: false,
+        matchPercentage: (75 + 15 * (peer.rating / 5)).round(), sameCampus: sameCampus,
+        reasoning: 'Wants to learn ${theyWant.title}, which you teach. Teach a session and build your rating.${sameCampus ? ' Same campus.' : ''}'));
+    } else {
+      final myCats = {...me.skillsOffered.map((s) => s.category), ...me.skillsWanted.map((s) => s.category)};
+      Skill? shared;
+      for (final s in peer.skillsOffered) { if (myCats.contains(s.category)) { shared = s; break; } }
+      if (shared != null) {
+        matches.add(SwapMatch(peer: peer, matchedOfferSkill: shared, isMutual: false,
+          matchPercentage: (60 + 10 * (peer.rating / 5)).round(), sameCampus: sameCampus,
+          reasoning: 'Also active in ${kCategoryLabels[shared.category] ?? shared.category} — teaches ${shared.title}. No direct skill overlap yet.${sameCampus ? ' Same campus.' : ''}'));
       }
     }
-    if (offer == null) continue;
-    Skill? want;
-    for (final w in peer.skillsWanted) {
-      if (me.skillsOffered.any((o) => titlesMatch(o, w))) {
-        want = w;
-        break;
-      }
-    }
-    final mutual = want != null;
-    matches.add(SwapMatch(
-      peer: peer,
-      matchedOfferSkill: offer,
-      matchedWantSkill: want,
-      isMutual: mutual,
-      matchPercentage: mutual ? 95 : 75,
-    ));
   }
-  matches.sort((a, b) => b.matchPercentage.compareTo(a.matchPercentage));
+  matches.sort((a, b) {
+    if (a.isMutual != b.isMutual) return a.isMutual ? -1 : 1;
+    if (a.matchPercentage != b.matchPercentage) return b.matchPercentage.compareTo(a.matchPercentage);
+    return a.peer.id.compareTo(b.peer.id);
+  });
   return matches;
 }

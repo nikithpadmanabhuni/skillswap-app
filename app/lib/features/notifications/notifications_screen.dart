@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/theme.dart';
+import '../../data/push_service.dart';
 import '../../state/providers.dart';
 import '../../widgets/common.dart';
 
@@ -26,7 +27,28 @@ class NotificationsScreen extends ConsumerWidget {
             ),
         ],
       ),
-      body: notifsAsync.when(
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+            child: SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                icon: const Icon(Icons.notifications_active_outlined),
+                label: const Text('Turn on notifications'),
+                onPressed: () async {
+                  final ok = await PushService.enable();
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                        content: Text(ok
+                            ? 'Notifications on — requests, accepts and chats will alert you.'
+                            : 'Notifications not allowed. Enable them in phone Settings.')));
+                  }
+                },
+              ),
+            ),
+          ),
+          Expanded(child: notifsAsync.when(
         loading: () => const LoadingView(),
         error: (_, __) => ErrorView(
           message: 'Could not load notifications.',
@@ -80,6 +102,8 @@ class NotificationsScreen extends ConsumerWidget {
             },
           );
         },
+          )),
+        ],
       ),
     );
   }

@@ -188,7 +188,7 @@ class _ProposeScreenState extends ConsumerState<ProposeScreen> {
                 const SizedBox(height: 10),
                 TextField(
                   controller: _location,
-                  decoration: const InputDecoration(labelText: 'Location (optional)', hintText: 'e.g. Library, Block C', prefixIcon: Icon(Icons.place_outlined)),
+                  decoration: const InputDecoration(labelText: 'Location (optional)', hintText: 'e.g. Block C, Room 204', prefixIcon: Icon(Icons.place_outlined)),
                 ),
                 const SizedBox(height: 14),
                 TextField(

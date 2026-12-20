@@ -52,7 +52,7 @@ class _SessionDetailScreenState extends ConsumerState<SessionDetailScreen> {
         title: const Text('Where will you meet?'),
         content: TextField(
           controller: whereController,
-          decoration: const InputDecoration(labelText: 'Location', hintText: 'e.g. Library, Block C'),
+          decoration: const InputDecoration(labelText: 'Location', hintText: 'e.g. Block C, Room 204'),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
@@ -126,11 +126,17 @@ class _SessionDetailScreenState extends ConsumerState<SessionDetailScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          FilledButton.icon(
-            onPressed: () => context.push('/messages/${session.id}'),
-            icon: const Icon(Icons.chat_bubble_outline_rounded),
-            label: Text('Chat with $otherName'),
-          ),
+          if (const {'accepted', 'scheduled', 'completed', 'reviewed'}.contains(session.status))
+            FilledButton.icon(
+              onPressed: () => context.push('/messages/${session.id}'),
+              icon: const Icon(Icons.chat_bubble_outline_rounded),
+              label: Text('Chat with $otherName'),
+            )
+          else
+            const _InfoBox(
+              icon: Icons.lock_outline_rounded,
+              text: 'Chat (photos & files) opens after the request is accepted.',
+            ),
           const SizedBox(height: 20),
           ..._actions(context, session, me, iTeach),
           const SizedBox(height: 8),
@@ -166,7 +172,7 @@ class _SessionDetailScreenState extends ConsumerState<SessionDetailScreen> {
         return [
           const _InfoBox(
             icon: Icons.hourglass_top_rounded,
-            text: 'Waiting for the teacher to accept. You can chat in the meantime.',
+            text: 'Waiting for the teacher to accept. Chat opens after acceptance.',
           ),
         ];
       case 'accepted':

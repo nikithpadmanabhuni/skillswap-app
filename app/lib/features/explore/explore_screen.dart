@@ -18,6 +18,7 @@ class ExploreScreen extends ConsumerStatefulWidget {
 class _ExploreScreenState extends ConsumerState<ExploreScreen> {
   String _query = '';
   String? _category;
+  bool _matchingTab = true; // website opens on Matching
 
   @override
   Widget build(BuildContext context) {
@@ -28,6 +29,11 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
       appBar: AppBar(
         title: const Text('Explore skills'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.smart_toy_outlined),
+            tooltip: 'Help assistant',
+            onPressed: () => context.push('/assistant'),
+          ),
           IconButton(
             icon: const Icon(Icons.emoji_events_outlined),
             tooltip: 'Top teachers',
@@ -45,6 +51,17 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                 hintText: 'Search skills or students…',
                 prefixIcon: Icon(Icons.search_rounded),
               ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+            child: SegmentedButton<bool>(
+              segments: const [
+                ButtonSegment(value: true, label: Text('Matching'), icon: Icon(Icons.swap_horiz_rounded)),
+                ButtonSegment(value: false, label: Text('All users'), icon: Icon(Icons.people_outline_rounded)),
+              ],
+              selected: {_matchingTab},
+              onSelectionChanged: (v) => setState(() => _matchingTab = v.first),
             ),
           ),
           SingleChildScrollView(
@@ -95,6 +112,31 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                   return hay.contains(_query);
                 }).toList();
 
+                if (_matchingTab) {
+                  final visible = matches.where((m) =>
+                      (_category == null || m.peer.skillsOffered.any((sk) => sk.category == _category)) &&
+                      (_query.isEmpty || filtered.any((p) => p.id == m.peer.id))).toList();
+                  if (visible.isEmpty) {
+                    return const EmptyState(
+                      icon: Icons.swap_horiz_rounded,
+                      title: 'No matches yet',
+                      subtitle: 'Add skills you teach and want to learn on your profile — matches appear here. Or browse All users.',
+                    );
+                  }
+                  return ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                    children: [
+                      const _SectionTitle('Best matches for you'),
+                      for (final m in visible)
+                        _PeerCard(
+                          peer: m.peer,
+                          badge: m.isMutual ? 'Mutual swap · ${m.matchPercentage}%' : '${m.matchPercentage}% match',
+                          highlightSkill: m.matchedOfferSkill,
+                          reasoning: m.reasoning,
+                        ),
+                    ],
+                  );
+                }
                 if (filtered.isEmpty) {
                   return const EmptyState(
                     icon: Icons.school_outlined,
@@ -102,21 +144,10 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                     subtitle: 'Try a different search — or be the first to list a skill on your profile.',
                   );
                 }
-
-                final showMatches = _query.isEmpty && _category == null && matches.isNotEmpty;
                 return ListView(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                   children: [
-                    if (showMatches) ...[
-                      const _SectionTitle('Best matches for you'),
-                      for (final m in matches.take(5))
-                        _PeerCard(
-                          peer: m.peer,
-                          badge: m.isMutual ? 'Mutual swap · ${m.matchPercentage}%' : '${m.matchPercentage}% match',
-                          highlightSkill: m.matchedOfferSkill,
-                        ),
-                      const _SectionTitle('All students'),
-                    ],
+                    const _SectionTitle('All users'),
                     for (final p in filtered) _PeerCard(peer: p),
                   ],
                 );
@@ -143,11 +174,12 @@ class _SectionTitle extends StatelessWidget {
 }
 
 class _PeerCard extends StatelessWidget {
-  const _PeerCard({required this.peer, this.badge, this.highlightSkill});
+  const _PeerCard({required this.peer, this.badge, this.highlightSkill, this.reasoning});
 
   final PublicProfile peer;
   final String? badge;
   final Skill? highlightSkill;
+  final String? reasoning;
 
   @override
   Widget build(BuildContext context) {
@@ -236,13 +268,17 @@ class _PeerCard extends StatelessWidget {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          'Can teach you ${highlightSkill!.title}',
+                          'Matched skill: ${highlightSkill!.title}',
                           style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.brand),
                         ),
                       ),
                     ],
                   ),
                 ),
+              ],
+              if (reasoning != null && reasoning!.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                Text(reasoning!, style: const TextStyle(fontSize: 13, color: AppColors.inkMuted, height: 1.35)),
               ],
               if (skills.isNotEmpty) ...[
                 const SizedBox(height: 12),

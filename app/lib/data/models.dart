@@ -608,6 +608,8 @@ class SwapMatch {
     this.matchedWantSkill,
     required this.isMutual,
     required this.matchPercentage,
+    this.sameCampus = false,
+    this.reasoning = '',
   });
 
   final PublicProfile peer;
@@ -615,4 +617,6 @@ class SwapMatch {
   final Skill? matchedWantSkill;
   final bool isMutual;
   final int matchPercentage;
+  final bool sameCampus;
+  final String reasoning;
 }

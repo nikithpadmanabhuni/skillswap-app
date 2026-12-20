@@ -26,12 +26,12 @@ class MessagesScreen extends ConsumerWidget {
         ),
         data: (sessions) {
           if (me == null) return const LoadingView();
-          final threads = sessions.where((s) => s.lastMessageText.isNotEmpty).toList();
+          final threads = sessions.where((s) => const {'accepted','scheduled','completed','reviewed'}.contains(s.status)).toList();
           if (threads.isEmpty) {
             return const EmptyState(
               icon: Icons.chat_bubble_outline_rounded,
               title: 'No conversations yet',
-              subtitle: 'When you propose or accept a swap, your chat with that student appears here.',
+              subtitle: 'Send a request from Explore. After the other student accepts, your chat appears here.',
             );
           }
           return ListView.separated(
